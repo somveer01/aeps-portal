@@ -55,7 +55,7 @@ export default function AdminWalletListScreen() {
             { key: 'no', title: '#', width: 56, sortable: false, filterable: false, render: (r, i) => <Text style={styles.td}>{from + i}</Text> },
             { key: 'created_at', title: 'Date', width: 175, render: (r) => <Text style={styles.td}>{fmtDateTime(r.created_at)}</Text> },
             { key: 'txn_id', title: 'Txn Id', width: 135, render: (r) => <Text style={[styles.td, { fontFamily: 'monospace' }]}>{r.txn_id}</Text> },
-            { key: 'remark', title: 'Narration', flex: 1, minWidth: 240, render: (r) => <Text style={styles.td} numberOfLines={3}>{r.remark || '—'}</Text> },
+            { key: 'remark', title: 'Narration', flex: 1, minWidth: 360, render: (r) => <Text selectable style={styles.td} numberOfLines={6}>{r.narration || r.remark || '—'}</Text> },
             { key: 'money_in', title: 'Money In', width: 125, sortable: false, filterable: false, render: (r) => <Text style={[styles.td, { color: colors.success, fontWeight: '700' }]}>{r.txn_type === 'credit' ? money(r.amount) : ''}</Text> },
             { key: 'money_out', title: 'Money Out', width: 125, sortable: false, filterable: false, render: (r) => <Text style={[styles.td, { color: colors.danger, fontWeight: '700' }]}>{r.txn_type === 'debit' ? money(r.amount) : ''}</Text> },
             { key: 'updated_balance', title: 'Balance', width: 125, sortable: false, filterable: false, render: (r) => <Text style={[styles.td, { fontWeight: '700' }]}>{money(r.updated_balance)}</Text> },

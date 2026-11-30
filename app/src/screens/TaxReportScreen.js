@@ -91,7 +91,7 @@ export default function TaxReportScreen({ kind = 'gst' }) {
             { key: 'net_amount', title: 'Net Amount', width: 120, render: (r) => <Text style={styles.td}>{Number(r.net_amount).toFixed(2)}</Text> },
             { key: 'wallet_txn_type', title: 'Wallet Txn Type', width: 130, render: (r) => <Text style={{ color: r.wallet_txn_type === 'debit' ? colors.danger : colors.success, fontWeight: '700', fontSize: 13, textTransform: 'capitalize' }}>{cap(r.wallet_txn_type)}</Text> },
             { key: 'wallet_txn_amount', title: 'Wallet Txn Amount', width: 140, render: (r) => <Text style={styles.td}>{Number(r.wallet_txn_amount).toFixed(2)}</Text> },
-            { key: 'remark', title: 'Remark', flex: 1, minWidth: 220, render: (r) => <Text style={styles.td} numberOfLines={4}>{r.remark || '—'}</Text> },
+            { key: 'remark', title: 'Narration', flex: 1, minWidth: 360, render: (r) => <Text selectable style={styles.td} numberOfLines={7}>{r.narration || r.remark || '—'}</Text> },
             { key: 'before_balance', title: 'Before Bal', width: 120, render: (r) => <Text style={styles.td}>{money(r.before_balance)}</Text> },
             { key: 'updated_balance', title: 'Updated Bal', width: 120, render: (r) => <Text style={styles.td}>{money(r.updated_balance)}</Text> },
             { key: 'user', title: 'Earned By', width: 180, render: (r) => <View><Text style={styles.td}>{r.user_name}</Text><Text style={styles.sub}>{`${r.user_code} · ${r.user_mobile}`}</Text></View> },

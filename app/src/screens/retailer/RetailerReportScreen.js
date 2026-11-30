@@ -20,7 +20,7 @@ const CONFIG = {
     // bank-statement layout: Date | Txn Id | Narration | Debit | Credit | Balance
     cols: [
       ['Date', (r) => dt(r.created_at), 175, null, 'created_at'], ['Txn Id', (r) => r.txn_id, 135, null, 'txn_id'],
-      ['Narration', (r) => (r.remark || '—') + (r.service_name && !(r.remark || '').includes(r.service_name) ? ` · ${r.service_name}` : ''), 300, null, 'remark'],
+      ['Narration', (r) => r.narration || r.remark || '—', 400, null, 'remark'],
       ['Debit', (r) => (r.type === 'debit' ? money(r.amount) : ''), 115, () => colors.danger, null], ['Credit', (r) => (r.type === 'credit' ? money(r.amount) : ''), 115, () => colors.success, null],
       ['Balance', (r) => money(r.updated_balance), 120, null, null],
     ],
@@ -108,7 +108,7 @@ export default function RetailerReportScreen({ kind }) {
   const columns = cfg.cols.map(([title, value, width, colour, key], i) => ({
     key: key || `c${i}`, title, width, sortable: !!key, filterable: !!key,
     render: (r, idx) => (
-      <Text numberOfLines={2} style={{ fontSize: 13, color: colour ? colour(r) : colors.text, fontWeight: colour ? '700' : '400' }}>{String(value(r, from + idx))}</Text>
+      <Text selectable={key === 'remark'} numberOfLines={key === 'remark' ? 6 : 2} style={{ fontSize: 13, color: colour ? colour(r) : colors.text, fontWeight: colour ? '700' : '400' }}>{String(value(r, from + idx))}</Text>
     ),
   }));
 

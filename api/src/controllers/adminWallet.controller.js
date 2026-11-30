@@ -6,6 +6,7 @@ const audit = require('../repositories/audit.repo');
 const wallet = require('../services/wallet.service');
 const adminWalletHistory = require('../repositories/adminWalletHistory.repo');
 const { isMoneyAmount, toAmount, round2 } = require('../utils/money');
+const narration = require('../utils/narration');
 
 const clean = (v) => String(v || '').trim();
 
@@ -23,7 +24,7 @@ async function balance(req, res, next) {
 const TXN_ID = "('AW' || lpad(x.id::text, 9, '0'))";
 const GRID = {
   txn_id: { sort: 'x.id', filter: TXN_ID }, amount: 'x.amount', txn_type: 'x.txn_type', before_balance: 'x.before_balance', updated_balance: 'x.updated_balance',
-  remark: 'x.remark', user: { sort: 'u.full_name', filter: "concat_ws(' ', u.full_name, u.username)" }, created_at: DATE_COL('x.created_at'),
+  remark: { sort: 'x.remark', filter: narration.ADMIN_WALLET }, user: { sort: 'u.full_name', filter: "concat_ws(' ', u.full_name, u.username)" }, created_at: DATE_COL('x.created_at'),
 };
 
 async function list(req, res, next) {
@@ -45,7 +46,7 @@ async function list(req, res, next) {
     const joins = () => db('admin_wallet_transactions as x').join('users as u', 'u.id', 'x.admin_id');
     const countRow = await joins().where(filter).count('x.id as c').first();
     const rows = await joins().where(filter)
-      .select('x.*', db.raw(`${TXN_ID} as txn_id`), 'u.full_name as user_name', 'u.username as user_username')
+      .select('x.*', db.raw(`${TXN_ID} as txn_id`), db.raw(`${narration.ADMIN_WALLET} as narration`), 'u.full_name as user_name', 'u.username as user_username')
       .modify((qb) => applyGridSortFirst(qb, grid))
       .orderBy('x.id', 'desc').limit(pageSize).offset((page - 1) * pageSize);
     const bal = await db('users').where({ id: req.user.id }).first('wallet_balance');

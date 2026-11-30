@@ -5,6 +5,7 @@ const { downlineIds } = require('./network.repo');
 const { applyGridFilters, applyGridSort, DATE_TEXT } = require('../utils/gridQuery');
 const { typeDepths } = require('../utils/typeTree');
 const { round2 } = require('../utils/money');
+const narration = require('../utils/narration');
 
 // Common date + user filters (query aliased `x`, joined to users `u`).
 function applyCommon(qb, { startDate, endDate, userTypeId, userId }) {
@@ -35,6 +36,7 @@ const ACCOUNT_GRID = {
   before_balance: 'x.before_balance', updated_balance: 'x.updated_balance',
   user: { sort: 'u.full_name', filter: USER_TEXT }, created_at: DATE_COL('x.created_at'),
 };
+ACCOUNT_GRID.remark = { sort: 'x.remark', filter: narration.WALLET }; // the Narration filter searches everything the column shows
 const SERVICE_GRID = {
   service: 'x.service', operator: 'x.operator', target: 'x.target', amount: 'x.amount', reference_id: 'x.reference_id',
   status: 'x.status', response: 'x.response', user: { sort: 'u.full_name', filter: USER_TEXT }, created_at: DATE_COL('x.created_at'),
@@ -69,9 +71,10 @@ const COMMISSION_GRID = {
   txn_amount: 'st.amount', operator: { sort: 'st.operator', filter: "concat_ws(' ', st.operator, st.mode)" },
   created_at: DATE_COL('x.created_at'),
 };
+COMMISSION_GRID.remark = { sort: 'x.remark', filter: narration.LEDGER };
 
 const LEDGER_COLS = ['x.*', ...USER_COLS, db.raw("coalesce(nullif(su.user_code, ''), su.username) as source_user_code"), 'su.full_name as source_user_name',
-  'sut.name as source_user_type', 'st.amount as txn_amount', 'st.operator as txn_operator', 'st.mode as txn_mode'];
+  'sut.name as source_user_type', 'st.amount as txn_amount', 'st.operator as txn_operator', 'st.mode as txn_mode', db.raw(`${narration.LEDGER} as narration`)];
 const ledgerJoins = () => withUser('commission_ledger')()
   .leftJoin('users as su', 'su.id', 'x.source_user_id')
   .leftJoin('user_types as sut', 'sut.id', 'su.user_type_id')
@@ -240,7 +243,7 @@ module.exports = {
   // the opening balance (before the oldest row) and closing balance (after the newest row).
   async accountTransactions(f) {
     const filter = (qb) => { applyCommon(qb, f); if (f.service) qb.where('x.service_name', f.service); if (f.type) qb.where('x.type', f.type); };
-    const cols = ['x.*', db.raw(`${ACCOUNT_TXN_ID} as txn_id`), ...USER_COLS];
+    const cols = ['x.*', db.raw(`${ACCOUNT_TXN_ID} as txn_id`), db.raw(`${narration.WALLET} as narration`), ...USER_COLS];
     const page = await paginate(withUser('account_transactions'), cols, filter, f);
     const where = (qb) => { qb.where(filter); applyGridFilters(qb, f.grid); };
     const t = await withUser('account_transactions')().where(where).first(

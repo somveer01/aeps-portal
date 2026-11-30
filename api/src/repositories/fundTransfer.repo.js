@@ -5,12 +5,13 @@ const { applyGridFilters, applyGridSortFirst, DATE_COL } = require('../utils/gri
 const wallet = require('../services/wallet.service');
 const adminWalletHistory = require('./adminWalletHistory.repo');
 const { round2 } = require('../utils/money');
+const narration = require('../utils/narration');
 
 // Sortable / filterable grid columns (keys = the app's DataGrid column keys).
 const GRID = {
   from: { sort: 'fu.user_code', filter: "concat_ws(' ', coalesce(fu.user_code, 'admin'), coalesce(fu.full_name, 'admin'))" },
   to: { sort: 'tu.user_code', filter: "concat_ws(' ', tu.user_code, tu.full_name, tu.shop_name)" },
-  amount: 'x.amount', transfer_type: 'x.transfer_type', remark: 'x.remark', wallet: 'x.updated_balance',
+  amount: 'x.amount', transfer_type: 'x.transfer_type', remark: { sort: 'x.remark', filter: narration.TRANSFER }, wallet: 'x.updated_balance',
   status: { sort: 'x.status', filter: "coalesce(x.status, 'success')" }, created_at: DATE_COL('x.created_at'),
 };
 
@@ -24,6 +25,7 @@ const COLS = [
   'x.*',
   'fu.full_name as from_name', 'fu.user_code as from_code', 'fu.mobile as from_mobile', 'fu.shop_name as from_outlet',
   'tu.full_name as to_name', 'tu.user_code as to_code', 'tu.mobile as to_mobile', 'tu.shop_name as to_outlet', 'ut.name as to_user_type',
+  db.raw(`${narration.TRANSFER} as narration`),
 ];
 
 module.exports = {

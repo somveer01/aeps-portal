@@ -78,7 +78,7 @@ export default function FundTransferListScreen({ network = false }) {
             { key: 'to', title: 'To User', width: 190, render: (r) => <View><Text style={styles.td}>{r.to_code}</Text><Text style={styles.sub}>{r.to_name} · {r.to_outlet || ''}</Text></View> },
             { key: 'amount', title: 'Amount', width: 115, render: (r) => <Text style={styles.td}>{money(r.amount)}</Text> },
             { key: 'transfer_type', title: 'Transfer Type', width: 125, render: (r) => <Text style={{ color: r.transfer_type === 'debit' ? colors.danger : colors.success, fontWeight: '700', fontSize: 13, textTransform: 'capitalize' }}>{r.transfer_type}</Text> },
-            { key: 'remark', title: 'Remark', flex: 1, minWidth: 220, render: (r) => <Text style={styles.td} numberOfLines={2}>{r.remark || '—'}</Text> },
+            { key: 'remark', title: 'Narration', flex: 1, minWidth: 360, render: (r) => <Text selectable style={styles.td} numberOfLines={6}>{r.narration || r.remark || '—'}</Text> },
             { key: 'wallet', title: 'Receiver Wallet', width: 170, render: (r) => <View><Text style={styles.sub}>Before {money(r.before_balance)}</Text><Text style={styles.td}>Updated {money(r.updated_balance)}</Text></View> },
             { key: 'status', title: 'Status', width: 115, render: (r) => <StatusBadge label={r.status || 'success'} tone={statusTone(r.status || 'success')} /> },
             { key: 'created_at', title: 'Date', width: 175, render: (r) => <Text style={styles.td}>{fmtDateTime(r.created_at)}</Text> },

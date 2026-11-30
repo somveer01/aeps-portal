@@ -67,7 +67,7 @@ export default function AccountHistoryScreen() {
             { key: 'created_at', title: 'Date', width: 175, render: (r) => <Text style={styles.td}>{fmtDateTime(r.created_at)}</Text> },
             { key: 'txn_id', title: 'Txn Id', width: 135, render: (r) => <Text style={[styles.td, { fontFamily: 'monospace' }]}>{r.txn_id}</Text> },
             { key: 'user', title: 'User', width: 190, render: (r) => <View><Text style={styles.td}>{r.user_name}</Text><Text style={styles.sub}>{r.user_code} · {r.user_mobile}</Text></View> },
-            { key: 'remark', title: 'Narration', flex: 1, minWidth: 240, render: (r) => <View><Text style={styles.td} numberOfLines={3}>{r.remark || '—'}</Text><Text style={styles.sub}>{r.service_name}</Text></View> },
+            { key: 'remark', title: 'Narration', flex: 1, minWidth: 360, render: (r) => <Text selectable style={styles.td} numberOfLines={6}>{r.narration || r.remark || '—'}</Text> },
             { key: 'debit', title: 'Debit', width: 115, sortable: false, filterable: false, render: (r) => <Text style={[styles.td, { color: colors.danger, fontWeight: '700' }]}>{r.type === 'debit' ? money(r.amount) : ''}</Text> },
             { key: 'credit', title: 'Credit', width: 115, sortable: false, filterable: false, render: (r) => <Text style={[styles.td, { color: colors.success, fontWeight: '700' }]}>{r.type === 'credit' ? money(r.amount) : ''}</Text> },
             { key: 'updated_balance', title: 'Balance', width: 120, sortable: false, filterable: false, render: (r) => <Text style={[styles.td, { fontWeight: '700' }]}>{money(r.updated_balance)}</Text> },
