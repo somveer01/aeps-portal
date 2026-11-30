@@ -85,6 +85,8 @@ export default function UserManagerScreen({ network = false, onDone, openUser = 
   const [applied, setApplied] = useState({ userTypeId: '', parentUser: '', accountStatus: '', kycStatus: '' });
 
   const [packages, setPackages] = useState([]); // network: my commission packages
+  // Commission Packages are hidden for now (menu switched off): the dropdown, its hint and the Package column show only to someone who has one.
+  const hasPackages = packages.length > 0;
   const [typeDefaults, setTypeDefaults] = useState([]); // [{ userTypeId, serviceId }] from Service Permissions
   const [userTypes, setUserTypes] = useState([]); const [plans, setPlans] = useState([]);
   const [states, setStates] = useState([]); const [cities, setCities] = useState([]); const [services, setServices] = useState([]); const [modules, setModules] = useState([]);
@@ -355,13 +357,13 @@ export default function UserManagerScreen({ network = false, onDone, openUser = 
 
           {network ? (
             <>
-              {!editing || editing.parent_id === meId ? (
+              {hasPackages && (!editing || editing.parent_id === meId) ? (
                 <View style={styles.grid}>
                   <View style={styles.field}><Select label="Commission Package" value={f.commissionPackageId} onChange={(v) => set('commissionPackageId', v)} searchable={false}
                     options={[{ label: 'Admin default', value: '' }, ...packages.filter((p) => p.is_active && String(p.user_type_id) === String(f.userTypeId)).map((p) => ({ label: p.name, value: p.id }))]} /></View>
                 </View>
               ) : null}
-              <Text style={styles.hint}>{editing ? `${editing.user_code} stays in your network.` : 'The new user is placed directly under you.'} A commission package (My Network → Commission Packages) sets what they earn out of your own share. Their KYC, service access and merchant ID are set by the admin.</Text>
+              <Text style={styles.hint}>{editing ? `${editing.user_code} stays in your network.` : 'The new user is placed directly under you.'}{hasPackages ? ' A commission package sets what they earn out of your own share.' : ''} Their KYC, service access and merchant ID are set by the admin.</Text>
             </>
           ) : (
           <>
@@ -485,7 +487,7 @@ export default function UserManagerScreen({ network = false, onDone, openUser = 
             { key: 'status', title: 'Status', width: 95, render: (row) => <Switch value={!!row.is_active} onValueChange={() => toggleStatus(row)} trackColor={{ true: colors.success, false: '#cbd5e1' }} thumbColor="#fff" /> },
             { key: 'ekyc', title: 'E-Kyc', width: 100, render: (row) => <KycBadge value={row.ekyc_status} /> },
             { key: 'kyc', title: 'Kyc', width: 100, render: (row) => <KycBadge value={row.kyc_status} /> },
-            { key: 'package', title: 'Package', width: 140, render: (row) => <Text style={styles.td}>{row.commission_package_name || 'Admin default'}</Text> },
+            ...(network && !hasPackages ? [] : [{ key: 'package', title: 'Package', width: 140, render: (row) => <Text style={styles.td}>{row.commission_package_name || 'Admin default'}</Text> }]),
             { key: 'action', title: 'Action', width: network ? 150 : 200, sortable: false, filterable: false, render: (row) => (
               <View style={styles.actions}>
                 {/* In the network panel money moves only to users directly under you. */}

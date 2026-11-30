@@ -142,3 +142,12 @@ test('network API: meta shows the most I can give; save, assign (direct only), d
   assert.equal((await D.del(`/api/network/packages/${ok.b.row.id}?unassign=1`)).s, 200);
   assert.equal((await db('users').where({ id: users.R.id }).first('commission_package_id')).commission_package_id, null);
 });
+
+test('the Commission Packages menu is hidden for now (no user panel shows it); the other My Network rows stay', async () => {
+  const row = await db('menu_items').where({ scope: 'network', route: '/network/packages' }).first();
+  assert.ok(row, 'the row is kept so it can be switched on again');
+  assert.equal(row.is_active, false);
+  const visible = (await require('../src/repositories/menu.repo').findAllActive(['network'])).map((m) => m.route);
+  assert.ok(!visible.includes('/network/packages'));
+  assert.ok(visible.includes('/network/users') && visible.includes('/network/hierarchy-tree'));
+});
