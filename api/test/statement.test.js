@@ -81,3 +81,13 @@ test('the admin Transaction History carries the same Txn Id and totals', async (
   const all = await admin.get(`/api/account-history?startDate=${DAY}&endDate=${DAY}`);
   assert.equal(all.b.totals.credit, 1104, 'two users: 105 + 999'); assert.equal(all.b.totals.opening, undefined, 'no opening / closing across users');
 });
+
+test('opening / closing follow the order the rows were written in, even when a stored time is out of step', async () => {
+  // written first: 0 -> 100, written second: 100 -> 60, but the second row carries an EARLIER time (as some old rows do)
+  await db('account_transactions').insert([{ ...row(other, 'credit', 100, 0, 100, '15:00:00', 'written first'), created_at: '2020-03-21 15:00:00+00' }]);
+  await db('account_transactions').insert([{ ...row(other, 'debit', 40, 100, 60, '09:00:00', 'written second'), created_at: '2020-03-21 09:00:00+00' }]);
+  const r = await (await as(other)).get('/api/retailer/account-history?startDate=2020-03-21&endDate=2020-03-21');
+  assert.equal(r.b.total, 2);
+  assert.deepEqual(r.b.totals, { debit: 40, credit: 100, opening: 0, closing: 60 });
+  assert.equal(r.b.totals.opening + r.b.totals.credit - r.b.totals.debit, r.b.totals.closing, 'it tallies');
+});

@@ -57,8 +57,9 @@ async function list(req, res, next) {
       db.raw("coalesce(sum(x.amount) filter (where x.txn_type = 'debit'), 0) as debit"));
     const totals = { credit: round2(Number(t.credit)), debit: round2(Number(t.debit)) };
     if (Number(countRow.c) > 0) {
-      const first = await joins().where(filter).orderBy('x.created_at', 'asc').orderBy('x.id', 'asc').first('x.before_balance');
-      const last = await joins().where(filter).orderBy('x.created_at', 'desc').orderBy('x.id', 'desc').first('x.updated_balance');
+      // by id: rows are written under the wallet lock, so id order IS the balance chain (a stored time can be out of step with it)
+      const first = await joins().where(filter).orderBy('x.id', 'asc').first('x.before_balance');
+      const last = await joins().where(filter).orderBy('x.id', 'desc').first('x.updated_balance');
       totals.opening = round2(Number(first.before_balance)); totals.closing = round2(Number(last.updated_balance));
     }
     return res.json({ rows, total: Number(countRow.c), page, pageSize, balance: Number(bal ? bal.wallet_balance : 0), totals });

@@ -251,8 +251,9 @@ module.exports = {
       db.raw("coalesce(sum(x.amount) filter (where x.type = 'credit'), 0) as credit"));
     const totals = { debit: round2(Number(t.debit)), credit: round2(Number(t.credit)) };
     if (f.userId && page.total > 0) {
-      const first = await withUser('account_transactions')().where(where).orderBy('x.created_at', 'asc').orderBy('x.id', 'asc').first('x.before_balance');
-      const last = await withUser('account_transactions')().where(where).orderBy('x.created_at', 'desc').orderBy('x.id', 'desc').first('x.updated_balance');
+      // by id: rows are written under the wallet lock, so id order IS the balance chain (a stored time can be out of step with it)
+      const first = await withUser('account_transactions')().where(where).orderBy('x.id', 'asc').first('x.before_balance');
+      const last = await withUser('account_transactions')().where(where).orderBy('x.id', 'desc').first('x.updated_balance');
       totals.opening = round2(Number(first.before_balance)); totals.closing = round2(Number(last.updated_balance));
     }
     return { ...page, totals };
