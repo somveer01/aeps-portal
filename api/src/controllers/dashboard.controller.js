@@ -1,6 +1,7 @@
 'use strict';
 
 const db = require('../config/db');
+const dates = require('../utils/dates');
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const validDate = (s) => DATE.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
@@ -21,7 +22,7 @@ function parseRange(q) {
 // Sales trend: successful amount per day over the range (at most 92 days, ending at "to"); no range = the last 14 days.
 // `scope(qb)` narrows service_transactions (a user or a downline); the admin passes nothing.
 async function salesTrendFor({ from, to }, scope) {
-  const end = to ? new Date(`${to}T00:00:00Z`) : new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+  const end = new Date(`${to || dates.today()}T00:00:00Z`); // no "to" = today (India date, not the server's UTC date)
   let start = from ? new Date(`${from}T00:00:00Z`) : new Date(end.getTime() - 13 * 86400000);
   if ((end - start) / 86400000 + 1 > MAX_TREND_DAYS) start = new Date(end.getTime() - (MAX_TREND_DAYS - 1) * 86400000);
   const s = start.toISOString().slice(0, 10); const e = end.toISOString().slice(0, 10);
@@ -165,8 +166,7 @@ async function adminSummary(req, res, next) {
     const cmMap = Object.fromEntries(commDays.map((r) => [r.d, r]));
     const trend7 = [];
     for (let i = 6; i >= 0; i -= 1) {
-      const dt = new Date(); dt.setDate(dt.getDate() - i);
-      const key = dt.toISOString().slice(0, 10);
+      const key = dates.daysAgo(i);
       trend7.push({
         date: key,
         count: txMap[key] ? txMap[key].cnt : 0,

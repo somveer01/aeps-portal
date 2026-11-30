@@ -1,6 +1,7 @@
 'use strict';
 
 const db = require('../config/db');
+const dates = require('../utils/dates');
 const env = require('../config/env');
 const providerRouter = require('./providerRouter.service');
 const { finalize } = require('./txnPipeline.service');
@@ -126,9 +127,8 @@ function startJobs(log = console) {
   }, everyMs);
   const reconTimer = setInterval(async () => {
     try {
-      if (new Date().getHours() < env.jobs.reconHour) return;
-      const y = new Date(Date.now() - 86400000);
-      const date = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+      if (dates.hourNow() < env.jobs.reconHour) return;
+      const date = dates.daysAgo(1); // yesterday in the app's timezone, the same day the report filters mean
       if (await db('reconciliation_runs').where({ run_date: date }).whereIn('status', ['done', 'running']).first('id')) return;
       const r = await runReconciliation(date, null);
       if (!r.skipped) log.log(`Reconciliation ${date}: ${r.total} transactions, ${r.mismatched} to review, ${r.autoFixed} settled.`);

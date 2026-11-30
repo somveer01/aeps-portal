@@ -28,6 +28,9 @@ const env = {
   port: int(process.env.PORT, 3000),
   version: pkg.version,
 
+  // The timezone of the business: which calendar day a transaction belongs to (reports, "today", daily limits), whatever zone the server runs in.
+  timeZone: /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/.test(process.env.APP_TIMEZONE || '') ? process.env.APP_TIMEZONE : 'Asia/Kolkata',
+
   // Explicit run mode for external adapters (KYC, SMS, email, etc).
   // Defaults to 'mock' and is NEVER inferred from whether a key happens to be
   // set — live mode must be opted into with APP_MODE/MODE=live.
@@ -48,7 +51,7 @@ const env = {
     enabled: (process.env.JOBS_ENABLED || 'true').toLowerCase() !== 'false',
     statusCheckEverySec: int(process.env.STATUS_CHECK_INTERVAL_SECONDS, 300),
     pendingMinAgeSec: int(process.env.PENDING_MIN_AGE_SECONDS, 60),
-    reconHour: int(process.env.RECON_HOUR, 1), // run yesterday's reconciliation after this hour (server time)
+    reconHour: int(process.env.RECON_HOUR, 1), // run yesterday's reconciliation after this hour (APP_TIMEZONE time)
   },
 
   // JWT auth (replaces cookie sessions so the native app works too).

@@ -7,11 +7,12 @@
  */
 const knex = require('knex');
 const env = require('./env');
+const pool = require('./pool');
 
 const db = knex({
   client: 'pg',
   connection: env.buildPgConnection(),
-  pool: { min: 0, max: 10 },
+  pool,
 });
 
 module.exports = db;

@@ -10,7 +10,8 @@
  * Column map entry: key -> 'sql expression' or { sort: 'expr', filter: 'expr' } (e.g. a
  * date filtered on its displayed text while sorted on the timestamp itself).
  */
-const DATE_TEXT = (col) => `to_char(${col}, 'DD Mon YYYY HH24:MI YYYY-MM-DD')`;
+// matches what the screen shows ("13 Sep 2026 06:43 pm") and also 24-hour time and YYYY-MM-DD
+const DATE_TEXT = (col) => `to_char(${col}, 'DD Mon YYYY HH12:MI am HH24:MI YYYY-MM-DD')`;
 // A date column sorted on the value and filtered on its displayed text; a status switch filtered as words.
 const DATE_COL = (col) => ({ sort: col, filter: DATE_TEXT(col) });
 const STATUS_COL = (col) => ({ sort: col, filter: `case when ${col} then 'active on yes' else 'inactive off no blocked' end` });
