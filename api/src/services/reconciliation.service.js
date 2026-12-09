@@ -2,6 +2,7 @@
 
 const db = require('../config/db');
 const dates = require('../utils/dates');
+const loginHistory = require('../repositories/loginHistory.repo');
 const env = require('../config/env');
 const providerRouter = require('./providerRouter.service');
 const { finalize } = require('./txnPipeline.service');
@@ -135,7 +136,11 @@ function startJobs(log = console) {
     } catch (e) { log.error('Reconciliation failed:', e.message); }
   }, 15 * 60 * 1000);
   log.log(`Background jobs on: status check every ${everyMs / 1000}s, daily reconciliation after ${env.jobs.reconHour}:00.`);
-  return () => { clearInterval(statusTimer); clearInterval(reconTimer); };
+  // Login History is personal data (a location): rows older than the retention limit are removed, checked every 6 hours.
+  const prune = () => loginHistory.prune(env.loginHistory.retentionDays).then((n) => { if (n) log.log(`Login History: removed ${n} row(s) older than ${env.loginHistory.retentionDays} days.`); }).catch((e) => log.error('Login History clean-up failed:', e.message));
+  const pruneTimer = setInterval(prune, 6 * 3600 * 1000);
+  setTimeout(prune, 60 * 1000);
+  return () => { clearInterval(statusTimer); clearInterval(reconTimer); clearInterval(pruneTimer); };
 }
 
 module.exports = { checkOne, runStatusChecks, runReconciliation, startJobs };

@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
+const env = require('../config/env');
 const settingsRepo = require('../repositories/settings.repo');
 const { UPLOAD_DIR } = require('../middleware/upload');
 const { paletteFromFile } = require('../services/logoColors.service');
@@ -31,6 +32,7 @@ const APP_SETTINGS = {
   theme_primary: 'color',
   theme_secondary: 'color',
   layout_style: 'layout',
+  login_location_mode: 'locmode', // off | log | required (see loginTracker.service)
   cert_signature: 'path',
   cert_issuer_name: 'text',
   cert_issuer_designation: 'text',
@@ -41,15 +43,16 @@ const APP_SETTINGS = {
 };
 const ENUM_VALUES = ['activate', 'deactivate'];
 const LAYOUTS = ['classic', 'modern']; // app look; empty = classic
+const LOCATION_MODES = ['off', 'log', 'required'];
 
 // GET /api/settings/public  (no auth) -> values the app/login screen needs
 async function getPublic(req, res, next) {
   try {
-    const [loginBanner, themePrimary, themeSecondary, appName, supportContact, supportEmail, webLogo, mobileLogo, logoIcon, favicon, layout] = await Promise.all([
+    const [loginBanner, themePrimary, themeSecondary, appName, supportContact, supportEmail, webLogo, mobileLogo, logoIcon, favicon, layout, locationMode] = await Promise.all([
       settingsRepo.get(LOGIN_BANNER_KEY), settingsRepo.get(THEME_PRIMARY_KEY), settingsRepo.get(THEME_SECONDARY_KEY),
       settingsRepo.get('app_name'), settingsRepo.get('support_contact'), settingsRepo.get('support_email'),
       settingsRepo.get('web_logo'), settingsRepo.get('mobile_logo'), settingsRepo.get('logo_icon'), settingsRepo.get('favicon'),
-      settingsRepo.get('layout_style'),
+      settingsRepo.get('layout_style'), settingsRepo.get('login_location_mode'),
     ]);
     return res.json({
       loginBanner: loginBanner || null,
@@ -58,6 +61,8 @@ async function getPublic(req, res, next) {
         appName: appName || null, supportContact: supportContact || null, supportEmail: supportEmail || null,
         webLogo: webLogo || null, mobileLogo: mobileLogo || null, logoIcon: logoIcon || null, favicon: favicon || null,
       },
+      // whether the sign-in asks for / needs the location (the login screen shows its notice from this)
+      security: { locationMode: LOCATION_MODES.includes(locationMode) ? locationMode : (LOCATION_MODES.includes(env.loginLocation.mode) ? env.loginLocation.mode : 'log') },
     });
   } catch (err) {
     return next(err);
@@ -95,6 +100,9 @@ async function saveApp(req, res, next) {
       } else if (type === 'enum') {
         val = String(val).toLowerCase().trim();
         if (val && !ENUM_VALUES.includes(val)) return res.status(400).json({ error: `${key} must be activate/deactivate`, code: 'INVALID_ENUM' });
+      } else if (type === 'locmode') {
+        val = String(val).toLowerCase().trim();
+        if (val && !LOCATION_MODES.includes(val)) return res.status(400).json({ error: 'login_location_mode must be off, log or required', code: 'INVALID_MODE' });
       } else if (type === 'layout') {
         val = String(val).toLowerCase().trim();
         if (val && !LAYOUTS.includes(val)) return res.status(400).json({ error: 'layout_style must be classic or modern', code: 'INVALID_LAYOUT' });

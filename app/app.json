@@ -17,6 +17,12 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
     },
+    "plugins": [
+      [
+        "expo-location",
+        { "locationWhenInUsePermission": "Your location is recorded at sign-in for account security." }
+      ]
+    ],
     "web": {
       "favicon": "./assets/favicon.png"
     }

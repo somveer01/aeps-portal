@@ -31,6 +31,22 @@ const env = {
   // The timezone of the business: which calendar day a transaction belongs to (reports, "today", daily limits), whatever zone the server runs in.
   timeZone: /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/.test(process.env.APP_TIMEZONE || '') ? process.env.APP_TIMEZONE : 'Asia/Kolkata',
 
+  // How many reverse proxies sit in front of the API (nginx = 1; Caddy / a load balancer in front of nginx = 2). Express then reads the real
+  // client IP / HTTPS from X-Forwarded-*. Default: 1 in production, 0 in development.
+  get trustProxyHops() {
+    const n = parseInt(process.env.TRUST_PROXY, 10);
+    return Number.isFinite(n) && n >= 0 ? n : (this.isProd ? 1 : 0);
+  },
+
+  // Location at sign-in: off | log (record it, never block) | required (block a sign-in without it, only over HTTPS). The admin sets it in
+  // Application Settings -> Login Security; this is the default until then. `enforceOnHttp` exists for tests / local runs.
+  loginLocation: {
+    mode: (process.env.LOGIN_LOCATION_MODE || 'log').toLowerCase(),
+    enforceOnHttp: bool(process.env.LOGIN_LOCATION_ENFORCE_ON_HTTP, false),
+  },
+  // Login History rows older than this many days are deleted (personal data is not kept for ever).
+  loginHistory: { retentionDays: int(process.env.LOGIN_HISTORY_RETENTION_DAYS, 730) },
+
   // Explicit run mode for external adapters (KYC, SMS, email, etc).
   // Defaults to 'mock' and is NEVER inferred from whether a key happens to be
   // set — live mode must be opted into with APP_MODE/MODE=live.

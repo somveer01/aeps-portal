@@ -81,6 +81,12 @@ function ColorPicker({ label, value, onChange, logoColors }) {
 }
 
 // Layout style: Classic (the original look) or Modern (white header, wider sidebar with coloured icon tiles, card dashboard).
+const LOCATION_OPTIONS = [
+  { label: 'Record only (recommended to start)', value: 'log' },
+  { label: 'Required (block sign-in without location)', value: 'required' },
+  { label: 'Off (do not ask for location)', value: 'off' },
+];
+
 function LayoutPicker({ value, onChange }) {
   const cur = value === 'modern' ? 'modern' : 'classic';
   const Card2 = ({ id, title, text, sketch }) => (
@@ -291,6 +297,15 @@ export default function SettingsScreen() {
           <View style={styles.field}><Select label="Enable SMS OTP *" value={s.enable_sms_otp || 'activate'} options={OTP_OPTIONS} onChange={(v) => setField('enable_sms_otp', v)} searchable={false} /></View>
           <View style={styles.field}><Select label="Enable Email OTP *" value={s.enable_email_otp || 'deactivate'} options={OTP_OPTIONS} onChange={(v) => setField('enable_email_otp', v)} searchable={false} /></View>
         </View>
+      </Card>
+
+      {/* Login security */}
+      <Card>
+        <Text style={styles.section}>Login Security</Text>
+        <View style={styles.grid}>
+          <View style={styles.field}><Select label="Location at sign-in" value={s.login_location_mode || 'log'} options={LOCATION_OPTIONS} onChange={(v) => setField('login_location_mode', v)} searchable={false} /></View>
+        </View>
+        <Text style={styles.hint}>Every sign-in is recorded in Security -> Login History (time, IP, device). Record only: the location is saved, nobody is stopped. Required: a sign-in without an allowed location is refused - this works only over https (a browser does not even ask on plain http), so switch it on after https is live and test with one user first.</Text>
       </Card>
 
       {/* Theme */}

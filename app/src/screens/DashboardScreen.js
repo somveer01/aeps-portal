@@ -16,6 +16,7 @@ import TicketDepartmentScreen from './TicketDepartmentScreen';
 import AnnouncementScreen from './AnnouncementScreen';
 import CompanyBankScreen from './CompanyBankScreen';
 import UserManagerScreen from './UserManagerScreen';
+import LoginHistoryScreen from './LoginHistoryScreen';
 import AccountHistoryScreen from './AccountHistoryScreen';
 import ServiceReportScreen from './ServiceReportScreen';
 import FundRequestScreen from './FundRequestScreen';
@@ -68,6 +69,7 @@ export default function DashboardScreen({ user, onLogout }) {
   const [announcements, setAnnouncements] = useState([]);
   const [balance, setBalance] = useState(null);
   const [dash, setDash] = useState(null);
+  const [historyUser, setHistoryUser] = useState(null); // Users Manager's history icon: the user Login History opens for
   const [openUser, setOpenUser] = useState(null); // set by the Hierarchy Tree: the user whose edit form Users Manager opens next
 
   useEffect(() => {
@@ -129,7 +131,9 @@ export default function DashboardScreen({ user, onLogout }) {
             ) : active.route === '/hierarchy-tree' ? (
               <HierarchyTreeScreen onOpenUser={(u) => { setOpenUser(u); core.open({ route: '/users-manager', title: 'Users Manager' }); }} />
             ) : active.route === '/users-manager' ? (
-              <UserManagerScreen onDone={refreshBalance} openUser={openUser} onOpened={() => setOpenUser(null)} onBackToTree={() => core.open({ route: '/hierarchy-tree', title: 'Users Hierarchy Tree' })} />
+              <UserManagerScreen onHistory={(u) => { setHistoryUser(u); core.open({ route: '/login-history', title: 'Login History' }); }} onDone={refreshBalance} openUser={openUser} onOpened={() => setOpenUser(null)} onBackToTree={() => core.open({ route: '/hierarchy-tree', title: 'Users Hierarchy Tree' })} />
+            ) : active.route === '/login-history' ? (
+              <LoginHistoryScreen key={historyUser ? historyUser.id : 'all'} initialUser={historyUser} />
             ) : active.route === '/account-history' ? (
               <AccountHistoryScreen />
             ) : active.route === '/service-report' ? (

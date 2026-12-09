@@ -76,7 +76,7 @@ const EMPTY = {
 
 // network: the distributor / MD panel — same screen, limited to the caller's downline,
 // without the admin-only fields (KYC, service access, parent, employee, merchant, min balance).
-export default function UserManagerScreen({ network = false, onDone, openUser = null, onOpened, onBackToTree = null }) {
+export default function UserManagerScreen({ network = false, onHistory = null, onDone, openUser = null, onOpened, onBackToTree = null }) {
   const usersApi = network ? api.network.users : api.managedUsers;
   const [meId, setMeId] = useState(null); const [filterTypes, setFilterTypes] = useState([]); const [fundPin, setFundPin] = useState('');
   const [rows, setRows] = useState([]); const [total, setTotal] = useState(0); const [page, setPage] = useState(1);
@@ -488,12 +488,13 @@ export default function UserManagerScreen({ network = false, onDone, openUser = 
             { key: 'ekyc', title: 'E-Kyc', width: 100, render: (row) => <KycBadge value={row.ekyc_status} /> },
             { key: 'kyc', title: 'Kyc', width: 100, render: (row) => <KycBadge value={row.kyc_status} /> },
             ...(network && !hasPackages ? [] : [{ key: 'package', title: 'Package', width: 140, render: (row) => <Text style={styles.td}>{row.commission_package_name || 'Admin default'}</Text> }]),
-            { key: 'action', title: 'Action', width: network ? 150 : 200, sortable: false, filterable: false, render: (row) => (
+            { key: 'action', title: 'Action', width: network ? 150 : 235, sortable: false, filterable: false, render: (row) => (
               <View style={styles.actions}>
                 {/* In the network panel money moves only to users directly under you. */}
                 {!network || row.parent_id === meId ? <ActionIcon name="fund" onPress={() => openFund(row)} /> : null}
                 <ActionIcon name="view" onPress={() => setViewUser(row)} />
                 <ActionIcon name="edit" onPress={() => openEdit(row)} />
+                {!network && onHistory ? <ActionIcon name="history" onPress={() => onHistory(row)} /> : null}
                 {!network ? <ActionIcon name="key" onPress={() => openReset(row)} /> : null}
                 {!network ? <ActionIcon name="delete" onPress={() => setToDelete(row)} /> : null}
               </View>

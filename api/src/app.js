@@ -12,7 +12,7 @@ const { UPLOAD_DIR } = require('./middleware/upload');
 
 const app = express();
 
-if (env.isProd) app.set('trust proxy', 1);
+if (env.trustProxyHops > 0) app.set('trust proxy', env.trustProxyHops);
 
 // Allow images to be embedded cross-origin (login page on :8081 loads /uploads).
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));

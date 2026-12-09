@@ -13,6 +13,7 @@ const commissionSlot = require('../controllers/commissionSlot.controller');
 const banner = require('../controllers/banner.controller');
 const ticketDept = require('../controllers/ticketDept.controller');
 const announcement = require('../controllers/announcement.controller');
+const loginHistory = require('../controllers/loginHistory.controller');
 const companyBank = require('../controllers/companyBank.controller');
 const usersManager = require('../controllers/usersManager.controller');
 const reports = require('../controllers/reports.controller');
@@ -64,6 +65,7 @@ router.post('/settings/app', requireAdmin, settings.saveApp);
 router.post('/settings/login-banner', requireAdmin, uploadImage.single('banner'), imageContentCheck, settings.uploadLoginBanner);
 router.delete('/settings/login-banner', requireAdmin, settings.clearLoginBanner);
 router.post('/settings/theme', requireAdmin, settings.saveTheme);
+router.get('/login-history', requireAdmin, loginHistory.list); // Security -> Login History
 router.post('/settings/logo-colors', requireAdmin, settings.logoColors);
 
 // Modules → Service Categories (admin CRUD).

@@ -4,6 +4,7 @@ import { SvgXml } from 'react-native-svg';
 import { Alert } from '../components/UI';
 import { api, assetUrl } from '../api/client';
 import { colors, shadows } from '../theme';
+import { captureLocation, getDevice } from '../utils/loginContext';
 import { BRAND_MARK as DEFAULT_MARK, DEFAULT_COVER, COVER } from '../utils/brand';
 
 // The cover on the left and the brand mark come from utils/brand.js. The admin can replace the cover in Application Settings -> Login banner
@@ -56,7 +57,7 @@ export default function LoginScreen({ onPending }) {
   const [captchaId, setCaptchaId] = useState(null);
   const [captchaSvg, setCaptchaSvg] = useState(null);
   // everything here comes from Application Settings (GET /api/settings/public): cover, logo icon, app name, support contact / email
-  const [site, setSite] = useState({ banner: null, appName: '', mark: null, supportEmail: '', supportContact: '' });
+  const [site, setSite] = useState({ banner: null, appName: '', mark: null, supportEmail: '', supportContact: '', locationMode: 'log' });
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [hover, setHover] = useState(false);
@@ -77,6 +78,7 @@ export default function LoginScreen({ onPending }) {
       mark: s.app && s.app.logoIcon ? assetUrl(s.app.logoIcon) : null,
       supportEmail: (s.app && s.app.supportEmail) || '',
       supportContact: (s.app && s.app.supportContact) || '',
+      locationMode: (s.security && s.security.locationMode) || 'log',
     })).catch(() => {});
   }, []);
 
@@ -85,7 +87,9 @@ export default function LoginScreen({ onPending }) {
     if (!username || !password || !captcha) { setError('Please fill in all fields.'); return; }
     setLoading(true);
     try {
-      const res = await api.login({ username, password, captchaId, captcha });
+      // location first (the browser / phone asks "Allow location" now), unless the admin switched it off
+      const geo = site.locationMode === 'off' ? { status: 'not_asked' } : await captureLocation();
+      const res = await api.login({ username, password, captchaId, captcha, geo, device: await getDevice() });
       onPending(res);
     } catch (e) { setError(e.message); loadCaptcha(); } finally { setLoading(false); }
   };
@@ -144,6 +148,8 @@ export default function LoginScreen({ onPending }) {
               )}
             </Pressable>
 
+            {site.locationMode !== 'off' ? <Text style={styles.consent}>For your security, your location, device and IP address are recorded when you sign in. Please allow location when asked.</Text> : null}
+
             <View style={styles.registerRow}>
               <Text style={styles.registerText}>Don't have an account yet? </Text>
               <Pressable onPress={() => setError('Registration is not available yet.')}>
@@ -172,6 +178,7 @@ export default function LoginScreen({ onPending }) {
 const FIELD_H = 56;
 
 const styles = StyleSheet.create({
+  consent: { color: '#64748b', fontSize: 12, lineHeight: 17, textAlign: 'center', marginTop: 12 },
   scroll: { flex: 1, backgroundColor: '#dbeafe', backgroundImage: 'linear-gradient(135deg, #e0f2fe 0%, #bfdbfe 55%, #dbeafe 100%)' },
   page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   wrap: { width: '100%', maxWidth: 1180, gap: 16 },

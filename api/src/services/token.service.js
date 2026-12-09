@@ -11,8 +11,9 @@ const env = require('../config/env');
  *    stage='access'.
  */
 
-function signPending(userId) {
-  return jwt.sign({ sub: userId, stage: 'otp' }, env.jwt.secret, {
+// `claims` = extra signed data carried to the OTP step (the location / device seen at the password step, see loginTracker.service)
+function signPending(userId, claims = {}) {
+  return jwt.sign({ ...claims, sub: userId, stage: 'otp' }, env.jwt.secret, {
     expiresIn: env.jwt.pendingTtl,
   });
 }

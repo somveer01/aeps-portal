@@ -31,11 +31,16 @@ module.exports = {
     return db(TABLE).where({ id }).update({ locked_until: until });
   },
 
-  /** Clear lockout state and stamp last login (call on successful password). */
+  /** Clear lockout state (call on a correct password). */
   resetLoginState(id) {
     return db(TABLE)
       .where({ id })
-      .update({ failed_login_attempts: 0, locked_until: null, last_login_at: db.fn.now() });
+      .update({ failed_login_attempts: 0, locked_until: null });
+  },
+
+  /** Stamp the last login: only when the sign-in is COMPLETE (after the OTP), not at the password step. */
+  markLoggedIn(id) {
+    return db(TABLE).where({ id }).update({ last_login_at: db.fn.now() });
   },
 
   /** Invalidate every access token issued so far (logout / password change / disable). */

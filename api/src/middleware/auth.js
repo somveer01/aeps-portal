@@ -82,6 +82,7 @@ function requirePending(req, res, next) {
     const payload = tokenService.verify(token);
     if (payload.stage !== 'otp') return res.status(401).json({ error: 'Invalid pending token' });
     req.pendingUserId = payload.sub;
+    req.pendingClaims = payload; // the signed location / device claims from the password step
     return next();
   } catch {
     return res.status(401).json({ error: 'Invalid or expired pending token' });

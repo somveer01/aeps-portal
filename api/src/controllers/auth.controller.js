@@ -10,6 +10,10 @@ const tokenService = require('../services/token.service');
 const menuService = require('../services/menu.service');
 const networkRepo = require('../repositories/network.repo');
 const permission = require('../services/servicePermission.service');
+const tracker = require('../services/loginTracker.service');
+const geoUtil = require('../utils/geo');
+
+const LOCATION_HELP = 'Location access is required to sign in. Please allow location when your browser or phone asks. If it was blocked: on a computer click the lock icon next to the address bar and set Location to Allow; on a phone open Settings and allow Location for this app or browser. Then try again.';
 
 function maskMobile(mobile) {
   const s = String(mobile || '');
@@ -34,10 +38,21 @@ async function login(req, res, next) {
     const uname = cleanStr(username).trim();
     const pw = cleanStr(password);
     const meta = clientMeta(req);
+    const ctx = tracker.context(req, req.body.geo, req.body.device); // location + device the app sent (Login History)
 
     if (!captchaService.verify(captchaId, captcha)) {
       await auditRepo.log({ username: uname, event: 'login_captcha_failed', ...meta });
+      await tracker.record(ctx, { outcome: 'failed_captcha', usernameTried: uname });
       return res.status(400).json({ error: 'Incorrect captcha', code: 'BAD_CAPTCHA' });
+    }
+
+    // Location rule (Application Settings -> Login Security): in 'required' mode a sign-in without a real location is refused - before the
+    // password is even looked at. Only enforced over HTTPS (a browser does not ask for location on plain http).
+    const lm = await tracker.mode(req);
+    if (lm.enforce && !geoUtil.hasLocation(ctx.geo)) {
+      await auditRepo.log({ username: uname, event: 'login_location_required', detail: { status: ctx.geo.status }, ...meta });
+      await tracker.record(ctx, { outcome: 'location_denied', usernameTried: uname, reason: ctx.geo.status });
+      return res.status(403).json({ error: LOCATION_HELP, code: 'LOCATION_REQUIRED', locationStatus: ctx.geo.status });
     }
 
     const user = await userRepo.findActiveByUsername(uname);
@@ -46,6 +61,7 @@ async function login(req, res, next) {
     if (user && user.locked_until && new Date(user.locked_until) > new Date()) {
       const mins = Math.ceil((new Date(user.locked_until) - new Date()) / 60000);
       await auditRepo.log({ userId: user.id, username: uname, event: 'login_blocked_locked', ...meta });
+      await tracker.record(ctx, { outcome: 'blocked_locked', user, usernameTried: uname });
       return res.status(423).json({
         error: `Account locked due to too many failed attempts. Try again in ${mins} minute(s).`,
         code: 'ACCOUNT_LOCKED',
@@ -67,6 +83,7 @@ async function login(req, res, next) {
       } else {
         await auditRepo.log({ username: uname, event: 'login_failed_unknown_user', ...meta });
       }
+      await tracker.record(ctx, { outcome: user ? 'failed_password' : 'unknown_user', user, usernameTried: uname });
       return res.status(401).json({ error: 'Invalid username or password', code: 'BAD_CREDENTIALS' });
     }
 
@@ -75,6 +92,7 @@ async function login(req, res, next) {
 
     const result = await otpService.issueOtp(user, 'login');
     if (!result.ok) {
+      await tracker.record(ctx, { outcome: 'failed_otp', user, usernameTried: uname, reason: `otp_${result.reason}` });
       if (result.reason === 'daily_limit') {
         return res.status(429).json({
           error: `Daily OTP limit reached (${env.otp.dailyLimit}). Try again tomorrow.`,
@@ -86,7 +104,7 @@ async function login(req, res, next) {
 
     await auditRepo.log({ userId: user.id, username: uname, event: 'login_password_ok_otp_sent', ...meta });
     return res.json({
-      pendingToken: tokenService.signPending(user.id),
+      pendingToken: tokenService.signPending(user.id, tracker.toClaims(ctx)),
       mobileMask: maskMobile(user.mobile),
       otpTtlMinutes: Math.round(env.otp.ttlSeconds / 60),
     });
@@ -103,8 +121,10 @@ async function verifyOtp(req, res, next) {
     const userId = req.pendingUserId;
 
     const meta = clientMeta(req);
+    const ctx = tracker.fromClaims(req, req.pendingClaims); // the location / device from the password step (signed in the pending token)
     const result = await otpService.verifyOtp(userId, String(otp).trim(), 'login');
     if (!result.ok) {
+      await tracker.record(ctx, { outcome: 'failed_otp', user: await userRepo.findById(userId), reason: result.reason });
       const map = {
         no_otp: ['No active OTP found. Please log in again.', 401],
         expired: ['OTP has expired. Please request a new one.', 401],
@@ -118,6 +138,8 @@ async function verifyOtp(req, res, next) {
 
     const user = await userRepo.findById(userId);
     await auditRepo.log({ userId, username: user.username, event: 'login_success', ...meta });
+    await tracker.record(ctx, { outcome: 'success', user });
+    await userRepo.markLoggedIn(userId); // last_login_at: only when the sign-in is complete
     return res.json({
       accessToken: tokenService.signAccess(user),
       user: { id: user.id, username: user.username, fullName: user.full_name, role: user.role, mustChangePassword: !!user.must_change_password },
@@ -132,6 +154,7 @@ async function resendOtp(req, res, next) {
   try {
     const user = await userRepo.findById(req.pendingUserId);
     if (!user) return res.status(401).json({ error: 'Please log in again', code: 'NO_USER' });
+    await auditRepo.log({ userId: user.id, username: user.username, event: 'otp_resent', ...clientMeta(req) });
 
     const result = await otpService.issueOtp(user, 'login');
     if (!result.ok) {
