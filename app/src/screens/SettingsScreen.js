@@ -6,6 +6,8 @@ import { pickImage } from '../api/imagePicker';
 import { setThemeCache } from '../api/storage';
 import { toast } from '../components/Toast';
 import ConfirmDialog from '../components/ConfirmDialog';
+import ImageCropper from '../components/ImageCropper';
+import { COVER } from '../utils/brand';
 import FormBar from '../components/FormBar';
 import { colors, radius, isHex, applyTheme, resolveTheme, DEFAULT_PRIMARY, DEFAULT_SECONDARY } from '../theme';
 
@@ -226,14 +228,22 @@ export default function SettingsScreen() {
     } catch (e) { setError(e.message || 'Could not save'); } finally { setSaving(false); }
   };
 
+  // Login cover: the web shows a cropper (the frame = what the login page shows); a phone's own picker crops in the same shape.
+  // Either way the server cuts the picture to the cover's shape, so the login page cannot break.
+  const [cropFile, setCropFile] = useState(null);
+  const sendBanner = async (picked, crop) => {
+    setError(null); setInfo(null); setBannerBusy(true);
+    try {
+      const { loginBanner } = await api.uploadLoginBanner(picked, crop);
+      setBanner(assetUrl(loginBanner)); setInfo('Login banner updated.'); toast.success('Login banner updated successfully.'); setCropFile(null);
+    } catch (e) { setError(e.message || 'Upload failed'); setCropFile(null); } finally { setBannerBusy(false); }
+  };
   const uploadBanner = async () => {
     setError(null); setInfo(null);
     try {
-      const picked = await pickImage(); if (!picked) return;
-      setBannerBusy(true);
-      const { loginBanner } = await api.uploadLoginBanner(picked);
-      setBanner(assetUrl(loginBanner)); setInfo('Login banner updated.'); toast.success('Login banner updated successfully.');
-    } catch (e) { setError(e.message || 'Upload failed'); } finally { setBannerBusy(false); }
+      const picked = await pickImage({ aspect: [COVER.width, COVER.height] }); if (!picked) return;
+      if (Platform.OS === 'web' && picked.file) setCropFile(picked.file); else await sendBanner(picked, null);
+    } catch (e) { setError(e.message || 'Upload failed'); }
   };
   const [confirmBanner, setConfirmBanner] = useState(false); // "Remove the login banner?" dialog
   const removeBanner = async () => {
@@ -348,7 +358,7 @@ export default function SettingsScreen() {
       {/* Login banner (login page cover) */}
       <Card>
         <Text style={styles.section}>Login Page Banner</Text>
-        <Text style={styles.help}>Shown on the left of the login page. Recommended a tall image ~1200×1600px.</Text>
+        <Text style={styles.help}>Shown on the left of the login page. After you pick a picture you choose the part to use (the frame is exactly what the login page shows), so the page never breaks. Use a picture at least {COVER.minCropWidth}px wide; a wide landscape one works best.</Text>
         {banner ? <Image source={{ uri: banner }} style={styles.bannerPreview} resizeMode="cover" />
           : <View style={[styles.bannerPreview, styles.imgEmpty]}><Text style={{ color: '#cbd5e1', fontWeight: '700' }}>Default banner (no image set)</Text></View>}
         <View style={styles.actions}>
@@ -356,6 +366,11 @@ export default function SettingsScreen() {
           {banner ? <Button title="Remove" variant="ghost" onPress={() => setConfirmBanner(true)} disabled={bannerBusy} style={{ flex: 1 }} /> : null}
         </View>
       </Card>
+
+      {cropFile ? (
+        <ImageCropper file={cropFile} ratio={COVER.ratio} minWidth={COVER.minCropWidth} title="Crop the login cover" busy={bannerBusy}
+          onCancel={() => setCropFile(null)} onConfirm={(crop) => sendBanner({ file: cropFile }, crop)} />
+      ) : null}
 
       <ConfirmDialog
         visible={confirmBanner} title="Remove Login Banner"
@@ -410,7 +425,7 @@ const styles = StyleSheet.create({
   swatchGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   swatch: { width: 26, height: 26, borderRadius: 6, borderWidth: 2, borderColor: 'transparent' },
   swatchSel: { borderColor: colors.text },
-  bannerPreview: { width: '100%', height: 200, borderRadius: radius.md, backgroundColor: colors.sidebar, marginBottom: 12 },
+  bannerPreview: { width: '100%', maxWidth: 560, aspectRatio: COVER.ratio, borderRadius: radius.md, backgroundColor: colors.sidebar, marginBottom: 12 },
   actions: { flexDirection: 'row', gap: 12 },
   saveBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingBottom: 20 },
 });

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, Image, Platform, StyleSheet } from 'react-native';
 import { api, assetUrl } from '../api/client';
 import { colors } from '../theme';
+import { BRAND_MARK } from '../utils/brand';
 
 // Company logo for the sidebar band: the Web Logo (native app: Mobile App Logo) uploaded in Application Settings ->
 // Branding & Logos. Falls back to the Logo Icon + app name, then to an "A" badge + app name; a logo file that does
@@ -27,7 +28,7 @@ export default function BrandLogo({ height = 34, maxWidth = 190, iconOnly = fals
   if (iconOnly) {
     return ok(icon)
       ? <Image source={{ uri: assetUrl(icon) }} onError={bad(icon)} resizeMode="contain" style={{ width: height, height }} accessibilityLabel={name} />
-      : <View style={[styles.badge, { width: height, height, borderRadius: height * 0.26 }]}><Text style={[styles.badgeText, { fontSize: height * 0.5 }]}>{name.trim().charAt(0).toUpperCase() || 'A'}</Text></View>;
+      : <Image source={BRAND_MARK} resizeMode="contain" style={{ width: height, height }} accessibilityLabel={name} />;
   }
   if (ok(main)) {
     return <Image source={{ uri: assetUrl(main) }} onError={bad(main)} resizeMode="contain" style={{ height, width: maxWidth }} accessibilityLabel={name} />;
@@ -36,7 +37,7 @@ export default function BrandLogo({ height = 34, maxWidth = 190, iconOnly = fals
     <View style={styles.row}>
       {ok(icon)
         ? <Image source={{ uri: assetUrl(icon) }} onError={bad(icon)} resizeMode="contain" style={{ width: height, height }} />
-        : <View style={[styles.badge, { width: height, height, borderRadius: height * 0.26 }]}><Text style={[styles.badgeText, { fontSize: height * 0.5 }]}>{name.trim().charAt(0).toUpperCase() || 'A'}</Text></View>}
+        : <Image source={BRAND_MARK} resizeMode="contain" style={{ width: height, height }} />}
       <Text style={styles.name} numberOfLines={1}>{name}</Text>
     </View>
   );

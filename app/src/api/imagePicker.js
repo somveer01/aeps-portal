@@ -4,7 +4,8 @@
 // Returns null if the user cancels.
 import { Platform } from 'react-native';
 
-export async function pickImage() {
+// options.aspect = [width, height]: on a phone the picker opens its own crop editor in that shape (on the web the app shows its own cropper)
+export async function pickImage(options = {}) {
   if (Platform.OS === 'web') {
     return new Promise((resolve) => {
       const input = document.createElement('input');
@@ -26,6 +27,7 @@ export async function pickImage() {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     quality: 0.9,
+    ...(options.aspect ? { allowsEditing: true, aspect: options.aspect } : {}),
   });
   if (result.canceled) return null;
   return { asset: result.assets[0] };

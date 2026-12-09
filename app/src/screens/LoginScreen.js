@@ -4,12 +4,11 @@ import { SvgXml } from 'react-native-svg';
 import { Alert } from '../components/UI';
 import { api, assetUrl } from '../api/client';
 import { colors, shadows } from '../theme';
+import { BRAND_MARK as DEFAULT_MARK, DEFAULT_COVER, COVER } from '../utils/brand';
 
-// The cover on the left (the "AddMark Pay" artwork) and the brand mark. The admin can still replace the cover in
-// Application Settings -> Login banner (and the logo icon in Branding); these are the defaults.
-const DEFAULT_COVER = require('../../assets/login-cover.webp');
-const DEFAULT_MARK = require('../../assets/login-logo.webp');
-const COVER_RATIO = 978 / 748;
+// The cover on the left and the brand mark come from utils/brand.js. The admin can replace the cover in Application Settings -> Login banner
+// (it is always cut to COVER's shape there, so it fits) and the logo icon in Branding & Logos; those are the defaults.
+const COVER_RATIO = COVER.ratio;
 
 // Small inline icons (blue, like the design). `c` is the colour.
 const svg = (c, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">${body.replace(/\{c\}/g, c)}</svg>`;

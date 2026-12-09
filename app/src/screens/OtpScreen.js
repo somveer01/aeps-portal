@@ -4,7 +4,7 @@ import { Button, TextField, Alert, Card } from '../components/UI';
 import { api } from '../api/client';
 import { colors } from '../theme';
 
-const MARK = require('../../assets/login-logo.webp'); // the same brand mark as the sign-in screen
+import { BRAND_MARK as MARK } from '../utils/brand'; // the same brand mark as the sign-in screen
 
 export default function OtpScreen({ pending, onVerified, onCancel }) {
   const [otp, setOtp] = useState('');

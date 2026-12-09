@@ -5,6 +5,7 @@ import { api, onSessionEnded } from './src/api/client';
 import { saveToken, clearToken, getThemeCache, setThemeCache } from './src/api/storage';
 import { colors, applyTheme } from './src/theme';
 import { ToastHost } from './src/components/Toast';
+import { applyBrandHead } from './src/utils/brandHead';
 
 // Web (desktop) only: render the whole app ~15% more compact, so 100% browser
 // zoom shows the density that used to need 85%. Chromium/Safari honour `zoom`.
@@ -37,6 +38,7 @@ export default function App() {
       // Keep the cache fresh for next launch.
       api.publicSettings().then((s) => {
         if ((s.theme?.primary && s.theme?.secondary) || s.theme?.layout) setThemeCache(s.theme);
+        applyBrandHead(s.app); // browser tab: the app name and, if uploaded, the Favicon from Application Settings
       }).catch(() => {});
 
       // 2) Restore session.

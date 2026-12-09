@@ -129,9 +129,12 @@ async function postForm(path, form) {
   return data;
 }
 
-// Login banner upload -> { loginBanner }
-async function uploadLoginBanner(picked) {
-  return postForm('/api/settings/login-banner', await buildImageForm(picked, 'banner'));
+// Login banner upload -> { loginBanner }. `crop` = the part the admin chose, as fractions of the picture { x, y, w, h } (the server cuts it to the
+// login cover's shape; without it the middle of the picture is used).
+async function uploadLoginBanner(picked, crop = null) {
+  const form = await buildImageForm(picked, 'banner');
+  if (crop) { form.append('cropX', String(crop.x)); form.append('cropY', String(crop.y)); form.append('cropW', String(crop.w)); form.append('cropH', String(crop.h)); }
+  return postForm('/api/settings/login-banner', form);
 }
 
 // Generic image upload -> { path } (e.g. service icons)

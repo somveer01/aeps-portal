@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const sharp = require('sharp');
 const settingsRepo = require('../repositories/settings.repo');
 const { UPLOAD_DIR } = require('../middleware/upload');
 const { paletteFromFile } = require('../services/logoColors.service');
@@ -130,15 +131,53 @@ async function saveTheme(req, res, next) {
   }
 }
 
-// POST /api/settings/login-banner  (admin, multipart field "banner")
+// The login card gives its cover exactly this shape (app/src/utils/brand.js COVER: keep the numbers the same). Every uploaded cover is cut to
+// it here, so the login page cannot be broken by an image of another shape - whichever client sent it.
+const COVER = { width: 1304, height: 998, minCropWidth: 650 };
+const frac = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+
+// The picture, cut to the cover shape: the part the admin chose in the cropper (cropX / cropY / cropW / cropH as fractions 0..1 of the
+// picture) or, without a usable choice, the middle. Returns a webp Buffer. Throws { status: 400 } for an unreadable or too small picture.
+async function coverBuffer(file, body) {
+  let upright;
+  try { upright = await sharp(file, { failOn: 'error' }).rotate().toBuffer({ resolveWithObject: true }); } // .rotate() = follow the photo's own orientation
+  catch (e) { throw Object.assign(new Error('That file is not a readable image.'), { status: 400, code: 'INVALID_IMAGE' }); }
+  const { width: W, height: H } = upright.info;
+  let rect = null;
+  const x = frac(body.cropX); const y = frac(body.cropY); const w = frac(body.cropW); const h = frac(body.cropH);
+  if ([x, y, w, h].every((v) => v !== null) && x >= 0 && y >= 0 && w > 0.01 && h > 0.01 && x + w <= 1.001 && y + h <= 1.001) {
+    rect = { left: Math.round(x * W), top: Math.round(y * H), width: Math.max(1, Math.round(w * W)), height: Math.max(1, Math.round(h * H)) };
+    rect.width = Math.min(rect.width, W - rect.left); rect.height = Math.min(rect.height, H - rect.top);
+    // the chosen part must have the cover's shape (a client that sends another shape gets the middle of the picture instead)
+    if (Math.abs(rect.width / rect.height - COVER.width / COVER.height) > 0.03) rect = null;
+  }
+  if (!rect) { // the biggest part of the cover's shape from the middle
+    const wide = W / H > COVER.width / COVER.height;
+    const width = wide ? Math.round(H * COVER.width / COVER.height) : W;
+    const height = wide ? H : Math.round(W * COVER.height / COVER.width);
+    rect = { left: Math.floor((W - width) / 2), top: Math.floor((H - height) / 2), width, height };
+  }
+  if (rect.width < COVER.minCropWidth) {
+    throw Object.assign(new Error(`The picture is too small: the part used is only ${rect.width}px wide, at least ${COVER.minCropWidth}px is needed.`), { status: 400, code: 'IMAGE_TOO_SMALL' });
+  }
+  return sharp(upright.data).extract(rect).resize(COVER.width, COVER.height, { fit: 'fill', kernel: 'lanczos3' }).webp({ quality: 88 }).toBuffer();
+}
+
+// POST /api/settings/login-banner  (admin, multipart field "banner" + optional cropX / cropY / cropW / cropH)
 async function uploadLoginBanner(req, res, next) {
+  const original = req.file && req.file.path;
   try {
     if (!req.file) return res.status(400).json({ error: 'No image uploaded' });
-    const relPath = `/uploads/${req.file.filename}`;
+    const out = await coverBuffer(original, req.body || {});
+    const name = `${path.basename(req.file.filename, path.extname(req.file.filename))}-cover.webp`;
+    fs.writeFileSync(path.join(UPLOAD_DIR, name), out);
+    const relPath = `/uploads/${name}`;
     await settingsRepo.set(LOGIN_BANNER_KEY, relPath);
-    return res.json({ loginBanner: relPath });
+    return res.json({ loginBanner: relPath, width: COVER.width, height: COVER.height });
   } catch (err) {
     return next(err);
+  } finally {
+    if (original) fs.unlink(original, () => {}); // only the cut picture is kept
   }
 }
 
