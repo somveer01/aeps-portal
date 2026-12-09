@@ -38,6 +38,12 @@ const env = {
     return Number.isFinite(n) && n >= 0 ? n : (this.isProd ? 1 : 0);
   },
 
+  // Two panels, two domains: the admin signs in only on ADMIN_HOSTS, every other user only on AGENT_HOSTS (see utils/portal.js). Empty = no rule.
+  portals: {
+    adminHosts: (process.env.ADMIN_HOSTS || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean),
+    agentHosts: (process.env.AGENT_HOSTS || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean),
+  },
+
   // Location at sign-in: off | log (record it, never block) | required (block a sign-in without it, only over HTTPS). The admin sets it in
   // Application Settings -> Login Security; this is the default until then. `enforceOnHttp` exists for tests / local runs.
   loginLocation: {

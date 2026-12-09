@@ -13,7 +13,7 @@ const PAGE_SIZE = 10;
 const OUTCOME_OPTIONS = [
   { label: 'All', value: '' }, { label: 'Successful', value: 'success' }, { label: 'Any failure', value: 'failed' },
   { label: 'Wrong password', value: 'failed_password' }, { label: 'Unknown user', value: 'unknown_user' }, { label: 'Wrong captcha', value: 'failed_captcha' },
-  { label: 'Wrong OTP', value: 'failed_otp' }, { label: 'Account locked', value: 'blocked_locked' }, { label: 'Location refused', value: 'location_denied' },
+  { label: 'Wrong OTP', value: 'failed_otp' }, { label: 'Account locked', value: 'blocked_locked' }, { label: 'Location refused', value: 'location_denied' }, { label: 'Wrong domain (admin / agent)', value: 'wrong_portal' },
 ];
 const LOCATION_OPTIONS = [{ label: 'All', value: '' }, { label: 'Location given', value: 'given' }, { label: 'No location', value: 'missing' }];
 const FLAG_OPTIONS = [{ label: 'All', value: '' }, { label: 'New device', value: 'new_device' }, { label: 'Suspicious (impossible travel)', value: 'suspicious' }];

@@ -5,7 +5,7 @@ const repo = require('../repositories/loginHistory.repo');
 
 const clean = (v) => String(v || '').trim();
 const isoDate = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(clean(v)) ? clean(v) : null);
-const OUTCOMES = ['success', 'failed', 'failed_password', 'unknown_user', 'failed_captcha', 'failed_otp', 'blocked_locked', 'location_denied'];
+const OUTCOMES = ['success', 'failed', 'failed_password', 'unknown_user', 'failed_captcha', 'failed_otp', 'blocked_locked', 'location_denied', 'wrong_portal'];
 
 // GET /api/login-history (admin): who signed in (or tried to), when, from which IP / device and the location the browser or phone gave.
 //   ?startDate&endDate &userId &userTypeId &outcome (success | failed | one reason) &location (given | missing) &flag (new_device | suspicious)

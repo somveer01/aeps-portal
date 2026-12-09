@@ -2,6 +2,7 @@
 
 const tokenService = require('../services/token.service');
 const userRepo = require('../repositories/user.repo');
+const portal = require('../utils/portal');
 
 /** Extract a Bearer token from the Authorization header. */
 function bearer(req) {
@@ -33,6 +34,8 @@ async function requireAuth(req, res, next) {
     const user = await userRepo.findById(payload.sub);
     if (!user || user.is_active === false) return res.status(401).json({ error: 'Account is inactive', code: 'INACTIVE' });
     if ((user.token_epoch || 0) !== (payload.epoch || 0)) return res.status(401).json({ error: 'Session expired, please log in again', code: 'TOKEN_REVOKED' });
+    // an admin token is not valid on the agent domain (and the other way round), even if somebody got hold of one
+    if (!portal.allowed(req, user.role)) return res.status(401).json({ error: 'Invalid or expired token', code: 'WRONG_PORTAL' });
     req.user = { id: user.id, username: user.username, role: user.role, userTypeId: user.user_type_id, mustChangePassword: !!user.must_change_password };
     // After an admin reset the temporary password only opens the Change Password screen: nothing else (money included).
     if (req.user.mustChangePassword && !FORCED_CHANGE_ALLOWED.has(req.originalUrl.split('?')[0].replace(/\/+$/, ''))) {

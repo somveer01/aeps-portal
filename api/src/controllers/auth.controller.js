@@ -12,6 +12,7 @@ const networkRepo = require('../repositories/network.repo');
 const permission = require('../services/servicePermission.service');
 const tracker = require('../services/loginTracker.service');
 const geoUtil = require('../utils/geo');
+const portal = require('../utils/portal');
 
 const LOCATION_HELP = 'Location access is required to sign in. Please allow location when your browser or phone asks. If it was blocked: on a computer click the lock icon next to the address bar and set Location to Allow; on a phone open Settings and allow Location for this app or browser. Then try again.';
 
@@ -87,6 +88,14 @@ async function login(req, res, next) {
       return res.status(401).json({ error: 'Invalid username or password', code: 'BAD_CREDENTIALS' });
     }
 
+    // Right password, wrong door: the admin signs in only on the admin domain, everybody else only on the agent domain. The answer is the same as
+    // for a wrong password (nobody learns the account exists or what it is), no OTP is sent and the failed-attempt counter is not touched.
+    if (!portal.allowed(req, user.role)) {
+      await auditRepo.log({ userId: user.id, username: uname, event: 'login_wrong_portal', detail: { host: portal.hostOf(req) }, ...meta });
+      await tracker.record(ctx, { outcome: 'wrong_portal', user, usernameTried: uname, reason: portal.hostOf(req) });
+      return res.status(401).json({ error: 'Invalid username or password', code: 'BAD_CREDENTIALS' });
+    }
+
     // Password correct — clear any failed-attempt state.
     await userRepo.resetLoginState(user.id);
 
@@ -119,6 +128,8 @@ async function verifyOtp(req, res, next) {
     const { otp = '' } = req.body;
     if (typeof otp !== 'string' && typeof otp !== 'number') return res.status(400).json({ error: 'Enter the OTP', code: 'INVALID_INPUT' });
     const userId = req.pendingUserId;
+    const pendingUser = await userRepo.findById(userId);
+    if (pendingUser && !portal.allowed(req, pendingUser.role)) return res.status(401).json({ error: 'Please log in again', code: 'NO_USER' }); // a pending token from the other domain
 
     const meta = clientMeta(req);
     const ctx = tracker.fromClaims(req, req.pendingClaims); // the location / device from the password step (signed in the pending token)

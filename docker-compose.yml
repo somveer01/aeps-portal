@@ -34,6 +34,11 @@ services:
       PGDATABASE: ${PGDATABASE}
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS}
+      # Proxies in front of the API (nginx = 1): the real client IP is read from X-Forwarded-For.
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      # The admin signs in only on ADMIN_HOSTS, every other user only on AGENT_HOSTS (comma lists of domain names; empty = no rule).
+      ADMIN_HOSTS: ${ADMIN_HOSTS:-}
+      AGENT_HOSTS: ${AGENT_HOSTS:-}
       SMS_PROVIDER: ${SMS_PROVIDER:-dev}
       DEV_MASTER_OTP: ${DEV_MASTER_OTP:-}
       CAPTCHA_DEV_ECHO: ${CAPTCHA_DEV_ECHO:-false}
