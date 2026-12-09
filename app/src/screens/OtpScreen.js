@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
-import { Button, TextField, Alert, Card, Logo } from '../components/UI';
+import { View, Text, StyleSheet, ScrollView, Pressable, Image } from 'react-native';
+import { Button, TextField, Alert, Card } from '../components/UI';
 import { api } from '../api/client';
 import { colors } from '../theme';
+
+const MARK = require('../../assets/login-logo.webp'); // the same brand mark as the sign-in screen
 
 export default function OtpScreen({ pending, onVerified, onCancel }) {
   const [otp, setOtp] = useState('');
@@ -51,7 +53,7 @@ export default function OtpScreen({ pending, onVerified, onCancel }) {
     <ScrollView contentContainerStyle={styles.wrap}>
       <Card style={styles.card}>
         <View style={styles.brand}>
-          <Logo />
+          <Image source={MARK} style={styles.mark} resizeMode="contain" />
           <Text style={styles.title}>Two-step verification</Text>
         </View>
 
@@ -88,7 +90,9 @@ export default function OtpScreen({ pending, onVerified, onCancel }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexGrow: 1, backgroundColor: colors.sidebar, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  // same soft blue background as the sign-in screen
+  wrap: { flexGrow: 1, backgroundColor: '#dbeafe', backgroundImage: 'linear-gradient(135deg, #e0f2fe 0%, #bfdbfe 55%, #dbeafe 100%)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  mark: { width: 56, height: 56 },
   card: { width: '100%', maxWidth: 400, gap: 12 },
   brand: { alignItems: 'center', gap: 8, marginBottom: 4 },
   title: { fontSize: 18, fontWeight: '800', color: colors.text, marginTop: 6 },
